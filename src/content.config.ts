@@ -11,9 +11,13 @@ const aventuras = defineCollection({
       partida: z.string().optional(),
       chegada: z.string().optional(),
       capa: image().optional(),
-      fotos: z.array(image()).default([]),
+      // O editor pode gravar a lista de fotos dentro de outra lista: achatamos.
+      fotos: z.preprocess(
+        (v) => (Array.isArray(v) ? v.flat(Infinity).filter(Boolean) : v ?? []),
+        z.array(image()),
+      ),
       gpx: z.string().optional(),
-      videos: z.array(z.string()).default([]),
+      videos: z.preprocess((v) => (Array.isArray(v) ? v.flat(Infinity).filter(Boolean) : v ?? []), z.array(z.string())),
       ciclistas: z.array(z.string()).default([]),
       etiquetas: z.array(z.string()).default([]),
     }),

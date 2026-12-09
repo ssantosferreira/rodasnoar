@@ -10,6 +10,8 @@ export interface Ponto {
 }
 
 export interface Percurso {
+  /** Endereço do ficheiro GPX, pronto para usar num link */
+  url: string;
   /** Pontos simplificados para desenhar o mapa: [lat, lon] */
   linha: [number, number][];
   distanciaKm: number;
@@ -68,11 +70,22 @@ function amostrar<T>(lista: T[], max: number): T[] {
 /** Lê um ficheiro GPX guardado em /public (ex.: "/gpx/volta.gpx") e calcula as estatísticas. */
 export async function lerPercurso(ficheiro: string | undefined): Promise<Percurso | null> {
   if (!ficheiro) return null;
-  const caminho = path.join(process.cwd(), 'public', ficheiro.replace(/^\/+/, ''));
-  let xml: string;
+  let relativo = ficheiro.replace(/^\/+/, '');
   try {
-    xml = await readFile(caminho, 'utf-8');
-  } catch {
+    relativo = decodeURIComponent(relativo);
+  } catch {}
+  // Nomes com acentos podem vir em formas Unicode diferentes (ex.: do macOS)
+  const candidatos = [...new Set([relativo, relativo.normalize('NFC'), relativo.normalize('NFD')])];
+  let xml: string | null = null;
+  let encontrado = relativo;
+  for (const c of candidatos) {
+    try {
+      xml = await readFile(path.join(process.cwd(), 'public', c), 'utf-8');
+      encontrado = c;
+      break;
+    } catch {}
+  }
+  if (xml === null) {
     console.warn(`[gpx] Ficheiro não encontrado: ${ficheiro}`);
     return null;
   }
@@ -145,6 +158,7 @@ export async function lerPercurso(ficheiro: string | undefined): Promise<Percurs
   const tempoMovimentoMin = temTempo && tempoMovimentoMs > 0 ? tempoMovimentoMs / 60000 : null;
 
   return {
+    url: '/' + encontrado.split('/').map(encodeURIComponent).join('/'),
     linha: amostrar(pontos, 800).map((p) => [p.lat, p.lon]),
     distanciaKm: distanciaM / 1000,
     desnivelM,

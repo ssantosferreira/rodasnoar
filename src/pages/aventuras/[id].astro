@@ -55,8 +55,13 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
     <section aria-label="Estatísticas" class="estatisticas">
       <div class="cartao"><p class="rotulo">Distância</p><p class="valor">{formatar.km(percurso.distanciaKm)} <small>km</small></p></div>
       <div class="cartao"><p class="rotulo">Desnível positivo</p><p class="valor">{formatar.inteiro(percurso.desnivelM)} <small>m</small></p></div>
-      <div class="cartao"><p class="rotulo">Tempo em movimento</p><p class="valor">{formatar.duracao(percurso.tempoMovimentoMin)}</p></div>
-      <div class="cartao"><p class="rotulo">Velocidade média</p><p class="valor">{formatar.km(percurso.velocidadeMediaKmh)} <small>km/h</small></p></div>
+      {percurso.tempoMovimentoMin != null && (<Fragment>
+        <div class="cartao"><p class="rotulo">Tempo em movimento</p><p class="valor">{formatar.duracao(percurso.tempoMovimentoMin)}</p></div>
+        <div class="cartao"><p class="rotulo">Velocidade média</p><p class="valor">{formatar.km(percurso.velocidadeMediaKmh)} <small>km/h</small></p></div>
+      </Fragment>)}
+      {percurso.tempoMovimentoMin == null && percurso.altitudeMaxM != null && (
+        <div class="cartao"><p class="rotulo">Altitude máxima</p><p class="valor">{formatar.inteiro(percurso.altitudeMaxM)} <small>m</small></p></div>
+      )}
     </section>
   )}
 
@@ -65,7 +70,7 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
       <div class="percurso">
         <div class="linha-titulo">
           <h2>Percurso</h2>
-          {d.gpx && <a href={d.gpx} download>Descarregar GPX</a>}
+          <a href={percurso.url} download>Descarregar GPX</a>
         </div>
         <div class="cartao mapa-caixa"><Mapa linha={percurso.linha} pontoMaisAlto={percurso.pontoMaisAlto} /></div>
         {percurso.perfil && (

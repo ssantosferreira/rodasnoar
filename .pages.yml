@@ -36,7 +36,6 @@ content:
       - name: fotos
         label: Fotos
         type: image
-        list: true
         options: { media: fotos, multiple: true }
       - name: gpx
         label: Percurso (ficheiro GPX)
