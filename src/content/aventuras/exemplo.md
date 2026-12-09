@@ -3,6 +3,7 @@ titulo: BTT Solidário Ourém - Dez. 26
 data: 2026-12-09
 partida: Ourém
 chegada: Ourém
+capa: ../../assets/fotos/btt.jpeg
 gpx: /gpx/Convivio BTT Solidário 2026 - 30 kms.gpx
 ciclistas:
   - Sergio Ferreira
