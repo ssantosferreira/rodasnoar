@@ -15,8 +15,6 @@ fotos:
   - ../../assets/fotos/od_photo-6651_singular_display_fullPicture.JPEG
   - ../../assets/fotos/od_photo-6606_singular_display_fullPicture.JPEG
 gpx: /gpx/Convivio BTT Solidário 2026 - 30 kms.gpx
-videos:
-  - https://www.youtube.com/shorts/oKv0tQ8-63Y
 ciclistas:
   - Sergio Ferreira
   - Nuno Pereira
