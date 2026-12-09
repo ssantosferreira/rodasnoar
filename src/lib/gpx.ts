@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 
 export interface Ponto {
@@ -67,29 +65,41 @@ function amostrar<T>(lista: T[], max: number): T[] {
   return Array.from({ length: max }, (_, i) => lista[Math.round(i * passo)]);
 }
 
+// Os GPX são incluídos no próprio código durante a construção do site,
+// para não depender do sistema de ficheiros de quem constrói (ex.: Cloudflare).
+const ficheirosGpx = import.meta.glob('/public/gpx/**/*.gpx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const chave = (s: string) => {
+  let v = s;
+  try {
+    v = decodeURIComponent(v);
+  } catch {}
+  return v.replace(/^\/+/, '').replace(/^public\//, '').normalize('NFC').toLowerCase();
+};
+const indiceGpx = new Map(
+  Object.entries(ficheirosGpx).map(([caminho, xml]) => [chave(caminho), { caminho, xml }]),
+);
+
+function encontrarGpx(ficheiro: string): { url: string; xml: string } | null {
+  const f = indiceGpx.get(chave(ficheiro));
+  if (!f) return null;
+  const relativo = f.caminho.replace(/^\/public\//, '');
+  return { url: '/' + relativo.split('/').map(encodeURIComponent).join('/'), xml: f.xml };
+}
+
 /** Lê um ficheiro GPX guardado em /public (ex.: "/gpx/volta.gpx") e calcula as estatísticas. */
 export async function lerPercurso(ficheiro: string | undefined): Promise<Percurso | null> {
   if (!ficheiro) return null;
-  let relativo = ficheiro.replace(/^\/+/, '');
-  try {
-    relativo = decodeURIComponent(relativo);
-  } catch {}
-  // Nomes com acentos podem vir em formas Unicode diferentes (ex.: do macOS)
-  const candidatos = [...new Set([relativo, relativo.normalize('NFC'), relativo.normalize('NFD')])];
-  let xml: string | null = null;
-  let encontrado = relativo;
-  for (const c of candidatos) {
-    try {
-      xml = await readFile(path.join(process.cwd(), 'public', c), 'utf-8');
-      encontrado = c;
-      break;
-    } catch {}
-  }
-  if (xml === null) {
+  const gpx = encontrarGpx(ficheiro);
+  if (gpx === null) {
     console.warn(`[gpx] Ficheiro não encontrado: ${ficheiro}`);
     return null;
   }
-  const pontos = lerPontos(xml);
+  const pontos = lerPontos(gpx.xml);
   if (pontos.length < 2) return null;
 
   // Distância acumulada e tempo em movimento
@@ -158,7 +168,7 @@ export async function lerPercurso(ficheiro: string | undefined): Promise<Percurs
   const tempoMovimentoMin = temTempo && tempoMovimentoMs > 0 ? tempoMovimentoMs / 60000 : null;
 
   return {
-    url: '/' + encontrado.split('/').map(encodeURIComponent).join('/'),
+    url: gpx.url,
     linha: amostrar(pontos, 800).map((p) => [p.lat, p.lon]),
     distanciaKm: distanciaM / 1000,
     desnivelM,
