@@ -1,0 +1,40 @@
+:root {
+  --fundo: #F6F4EF;
+  --cartao: #FFFFFF;
+  --tinta: #1C2321;
+  --texto: #3A423F;
+  --suave: #5A635F;
+  --linha: #E2DED4;
+  --floresta: #1F4D3A;
+  --destaque: #C4501F;
+  --raio: 16px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+a { color: var(--floresta); }
+a:hover { color: #123326; }
+h1, h2, h3, .marca { font-family: 'Space Grotesk', sans-serif; }
+h2 { margin: 0; font-size: 26px; }
+img { max-width: 100%; display: block; }
+.contentor { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); }
+.rotulo { margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); }
+.etiqueta { padding: 6px 12px; border-radius: 999px; background: #EAF0EA; color: var(--floresta); font-size: 14px; font-weight: 500; }
+.espaco-foto { background: #DCE3DA; color: #3E4A44; display: flex; align-items: center; justify-content: center; font-weight: 500; }
+
+/* Cabeçalho */
+.topo { border-bottom: 1px solid var(--linha); background: var(--cartao); }
+.topo nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tinta); font-weight: 700; font-size: 20px; }
+.menu { display: flex; flex-wrap: wrap; gap: 6px; }
+.menu a { padding: 10px 14px; text-decoration: none; font-weight: 500; color: #4A524F; border-radius: 8px; }
+.menu a[aria-current="page"] { font-weight: 600; color: var(--tinta); background: #F0EDE5; }
+.rodape { border-top: 1px solid var(--linha); padding: 24px; text-align: center; font-size: 14px; color: var(--suave); }
+main { padding-top: 32px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 40px; }

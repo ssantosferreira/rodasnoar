@@ -1,0 +1,51 @@
+# Configuração do editor Pages CMS (https://pagescms.org)
+media:
+  - name: fotos
+    label: Fotos
+    input: src/assets/fotos
+    output: ../../assets/fotos
+    categories: [image]
+  - name: gpx
+    label: Ficheiros GPX
+    input: public/gpx
+    output: /gpx
+    extensions: [gpx]
+
+content:
+  - name: aventuras
+    label: Aventuras
+    type: collection
+    path: src/content/aventuras
+    filename: "{year}-{month}-{day}-{primary}.md"
+    view:
+      fields: [titulo, data]
+      primary: titulo
+      sort: [data]
+      default:
+        sort: data
+        order: desc
+    fields:
+      - { name: titulo, label: Título, type: string, required: true }
+      - { name: data, label: Data, type: date, required: true }
+      - { name: partida, label: Ponto de partida, type: string }
+      - { name: chegada, label: Ponto de chegada, type: string }
+      - name: capa
+        label: Foto de capa
+        type: image
+        options: { media: fotos }
+      - name: fotos
+        label: Fotos
+        type: image
+        list: true
+        options: { media: fotos, multiple: true }
+      - name: gpx
+        label: Percurso (ficheiro GPX)
+        type: file
+        options: { media: gpx }
+      - name: videos
+        label: Vídeos (links do YouTube, não listados)
+        type: string
+        list: true
+      - { name: ciclistas, label: Quem foi, type: string, list: true }
+      - { name: etiquetas, label: Etiquetas, type: string, list: true }
+      - { name: body, label: Relato, type: rich-text }

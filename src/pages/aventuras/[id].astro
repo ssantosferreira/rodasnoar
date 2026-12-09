@@ -1,0 +1,184 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Mapa from '../../components/Mapa.astro';
+import { lerPercurso, formatar, idYoutube } from '../../lib/gpx';
+
+export async function getStaticPaths() {
+  const aventuras = await getCollection('aventuras');
+  return aventuras.map((aventura) => ({ params: { id: aventura.id }, props: { aventura } }));
+}
+
+const { aventura } = Astro.props;
+const d = aventura.data;
+const { Content } = await render(aventura);
+const percurso = await lerPercurso(d.gpx);
+const videos = d.videos.map(idYoutube).filter((id): id is string => id !== null);
+const fotos = await Promise.all(
+  d.fotos.map(async (foto) => ({
+    original: foto,
+    grande: await getImage({ src: foto, width: 1920, format: 'webp' }),
+  })),
+);
+const cores = ['#1F4D3A', '#B84A1A', '#2F5E8A', '#6B4E8F', '#7A5C1E', '#2B6B6B'];
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
+const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
+---
+<Base titulo={d.titulo}>
+  <section class="cabecalho">
+    {d.capa ? (
+      <Image src={d.capa} alt={`Foto de capa: ${d.titulo}`} widths={[640, 1120, 1600, 2240]} sizes="(max-width: 1168px) 100vw, 1120px" class="capa" loading="eager" />
+    ) : null}
+    <div class="titulo-linha">
+      <div class="titulo">
+        <p class="rotulo"><a href="/">Aventuras</a> / {d.data.getFullYear()}</p>
+        <h1>{d.titulo}</h1>
+        <p class="meta">{formatar.data(d.data)}{trajeto && ` · ${trajeto}`}</p>
+      </div>
+      {d.ciclistas.length > 0 && (
+        <div class="ciclistas">
+          <div class="avatares" aria-hidden="true">
+            {d.ciclistas.slice(0, 4).map((nome, i) => (
+              <span style={`background:${cores[i % cores.length]}`}>{iniciais(nome)}</span>
+            ))}
+            {d.ciclistas.length > 4 && <span class="mais">+{d.ciclistas.length - 4}</span>}
+          </div>
+          <span class="nomes">{d.ciclistas.join(', ')}</span>
+        </div>
+      )}
+    </div>
+  </section>
+
+  {percurso && (
+    <section aria-label="Estatísticas" class="estatisticas">
+      <div class="cartao"><p class="rotulo">Distância</p><p class="valor">{formatar.km(percurso.distanciaKm)} <small>km</small></p></div>
+      <div class="cartao"><p class="rotulo">Desnível positivo</p><p class="valor">{formatar.inteiro(percurso.desnivelM)} <small>m</small></p></div>
+      <div class="cartao"><p class="rotulo">Tempo em movimento</p><p class="valor">{formatar.duracao(percurso.tempoMovimentoMin)}</p></div>
+      <div class="cartao"><p class="rotulo">Velocidade média</p><p class="valor">{formatar.km(percurso.velocidadeMediaKmh)} <small>km/h</small></p></div>
+    </section>
+  )}
+
+  <section class="percurso-relato">
+    {percurso && (
+      <div class="percurso">
+        <div class="linha-titulo">
+          <h2>Percurso</h2>
+          {d.gpx && <a href={d.gpx} download>Descarregar GPX</a>}
+        </div>
+        <div class="cartao mapa-caixa"><Mapa linha={percurso.linha} pontoMaisAlto={percurso.pontoMaisAlto} /></div>
+        {percurso.perfil && (
+          <div class="cartao altimetria">
+            <p class="rotulo">Perfil de altimetria{percurso.altitudeMaxM != null && ` · máx. ${formatar.inteiro(percurso.altitudeMaxM)} m`}</p>
+            <svg viewBox="0 0 600 110" width="100%" preserveAspectRatio="none" role="img" aria-label="Perfil de altimetria do percurso">
+              <path d={percurso.perfil.area} fill="#DCE7DF"></path>
+              <path d={percurso.perfil.linha} fill="none" stroke="#1F4D3A" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+            </svg>
+          </div>
+        )}
+      </div>
+    )}
+    <article class="cartao relato">
+      <h2>O relato</h2>
+      <div class="texto"><Content /></div>
+      {d.etiquetas.length > 0 && (
+        <div class="etiquetas">
+          <p class="rotulo">Etiquetas</p>
+          <div>{d.etiquetas.map((e) => <span class="etiqueta">{e}</span>)}</div>
+        </div>
+      )}
+    </article>
+  </section>
+
+  {(videos.length > 0 || fotos.length > 0) && (
+    <section class="galeria-seccao">
+      <div class="linha-titulo">
+        <h2>Fotos e vídeos</h2>
+        {videos.length > 0 && fotos.length > 0 && (
+          <div class="filtros" role="group" aria-label="Filtrar">
+            <button type="button" data-filtro="tudo" aria-pressed="true">Tudo</button>
+            <button type="button" data-filtro="foto" aria-pressed="false">Fotos</button>
+            <button type="button" data-filtro="video" aria-pressed="false">Vídeos</button>
+          </div>
+        )}
+      </div>
+      <div class="galeria">
+        {videos.map((id, i) => (
+          <div class={`item video${i === 0 ? ' largo' : ''}`} data-tipo="video">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
+              title={`Vídeo ${i + 1} de ${d.titulo}`}
+              loading="lazy"
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowfullscreen
+            ></iframe>
+          </div>
+        ))}
+        {fotos.map((foto, i) => (
+          <a class="item foto" data-tipo="foto" href={foto.grande.src} target="_blank" rel="noopener">
+            <Image src={foto.original} alt={`Foto ${i + 1} de ${d.titulo}`} widths={[320, 640]} sizes="(max-width: 600px) 50vw, 280px" />
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  const botoes = document.querySelectorAll<HTMLButtonElement>('.filtros button');
+  botoes.forEach((botao) =>
+    botao.addEventListener('click', () => {
+      const filtro = botao.dataset.filtro;
+      botoes.forEach((b) => b.setAttribute('aria-pressed', String(b === botao)));
+      document.querySelectorAll<HTMLElement>('.galeria .item').forEach((item) => {
+        item.hidden = filtro !== 'tudo' && item.dataset.tipo !== filtro;
+      });
+    }),
+  );
+</script>
+
+<style>
+  .cabecalho { display: flex; flex-direction: column; gap: 24px; }
+  .cabecalho :global(.capa) { width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; border-radius: 18px; }
+  .titulo-linha { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .titulo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .titulo .rotulo { font-size: 14px; letter-spacing: 0.06em; }
+  .titulo .rotulo a { color: var(--suave); text-decoration: none; }
+  h1 { margin: 0; font-size: clamp(36px, 6vw, 52px); line-height: 1.05; letter-spacing: -0.02em; }
+  .meta { margin: 0; font-size: 17px; color: #4A524F; }
+  .ciclistas { display: flex; align-items: center; gap: 12px; }
+  .avatares { display: flex; }
+  .avatares span { width: 40px; height: 40px; border-radius: 50%; color: #fff; border: 3px solid var(--fundo); margin-left: -10px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+  .avatares span:first-child { margin-left: 0; }
+  .avatares .mais { background: var(--linha); color: var(--tinta); font-size: 13px; }
+  .nomes { font-size: 15px; color: #4A524F; max-width: 260px; }
+  .estatisticas { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .estatisticas .cartao { padding: 18px 20px; border-radius: 14px; }
+  .valor { margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 600; }
+  .valor small { font-size: 18px; color: var(--suave); }
+  .percurso-relato { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .percurso { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .linha-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .linha-titulo a { font-size: 15px; font-weight: 600; }
+  .mapa-caixa { overflow: hidden; }
+  .altimetria { padding: 16px 18px 10px; }
+  .altimetria svg { display: block; height: 110px; margin-top: 6px; }
+  .relato { flex: 1 1 320px; min-width: 0; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .texto { color: var(--texto); }
+  .texto :global(p) { margin: 0 0 12px; }
+  .etiquetas { border-top: 1px solid var(--linha); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .etiquetas div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .galeria-seccao { display: flex; flex-direction: column; gap: 16px; }
+  .filtros { display: flex; gap: 6px; background: #ECE8DF; padding: 4px; border-radius: 12px; }
+  .filtros button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: transparent; color: var(--tinta); }
+  .filtros button[aria-pressed='true'] { background: #fff; }
+  .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 45%), 1fr)); gap: 12px; }
+  .item { border-radius: 14px; overflow: hidden; background: #DCE3DA; aspect-ratio: 4 / 3; }
+  .item[hidden] { display: none; }
+  .item.largo { grid-column: span 2; aspect-ratio: auto; min-height: 200px; }
+  .video { background: #2B3531; }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .foto :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  .foto:hover :global(img) { transform: scale(1.03); }
+</style>

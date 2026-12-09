@@ -1,0 +1,44 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+}
+const { titulo, descricao = 'As nossas aventuras de bicicleta.' } = Astro.props;
+const NOME_DO_GRUPO = 'Rodas no Ar';
+const atual = Astro.url.pathname;
+---
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo === NOME_DO_GRUPO ? titulo : `${titulo} · ${NOME_DO_GRUPO}`}</title>
+    <meta name="description" content={descricao} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="topo">
+      <nav class="contentor" aria-label="Principal">
+        <a href="/" class="marca">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="var(--destaque)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="22" r="6"></circle><circle cx="26" cy="22" r="6"></circle><path d="M8 22l6-10h9l3 10M14 12l4 10h-10M21 8h4"></path></svg>
+          {NOME_DO_GRUPO}
+        </a>
+        <div class="menu">
+          <a href="/" aria-current={atual === '/' || atual.startsWith('/aventuras') ? 'page' : undefined}>Aventuras</a>
+        </div>
+      </nav>
+    </header>
+    <main class="contentor">
+      <slot />
+    </main>
+    <footer class="rodape">{NOME_DO_GRUPO} · aventuras de bicicleta entre amigos</footer>
+  </body>
+</html>
