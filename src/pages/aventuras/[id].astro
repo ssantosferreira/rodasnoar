@@ -100,6 +100,13 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
     <section class="galeria-seccao">
       <div class="linha-titulo">
         <h2>Fotos e vídeos</h2>
+        <div class="acoes-galeria">
+        {fotos.length > 1 && (
+          <button type="button" class="botao-slideshow" data-abrir-slideshow>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg>
+            Ver slideshow
+          </button>
+        )}
         {videos.length > 0 && fotos.length > 0 && (
           <div class="filtros" role="group" aria-label="Filtrar">
             <button type="button" data-filtro="tudo" aria-pressed="true">Tudo</button>
@@ -107,6 +114,7 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
             <button type="button" data-filtro="video" aria-pressed="false">Vídeos</button>
           </div>
         )}
+        </div>
       </div>
       <div class="galeria">
         {videos.map((id, i) => (
@@ -121,16 +129,141 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
           </div>
         ))}
         {fotos.map((foto, i) => (
-          <a class="item foto" data-tipo="foto" href={foto.grande.src} target="_blank" rel="noopener">
+          <a class="item foto" data-tipo="foto" data-indice={i} href={foto.grande.src} target="_blank" rel="noopener">
             <Image src={foto.original} alt={`Foto ${i + 1} de ${d.titulo}`} widths={[320, 640]} sizes="(max-width: 600px) 50vw, 280px" />
           </a>
         ))}
       </div>
     </section>
   )}
+
+  {fotos.length > 0 && (
+    <dialog
+      class="slideshow"
+      aria-label={`Fotos de ${d.titulo}`}
+      data-fotos={JSON.stringify(fotos.map((f) => f.grande.src))}
+    >
+      <div class="ss-topo">
+        <span class="ss-contador" aria-live="polite"></span>
+        <div class="ss-botoes">
+          <button type="button" class="ss-play" aria-label="Pausar apresentação">
+            <svg class="i-pausa" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"></path></svg>
+            <svg class="i-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"></path></svg>
+          </button>
+          <button type="button" class="ss-fechar" aria-label="Fechar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+      </div>
+      <div class="ss-palco">
+        <img class="ss-imagem" alt="" />
+      </div>
+      <button type="button" class="ss-seta ss-anterior" aria-label="Foto anterior">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <button type="button" class="ss-seta ss-seguinte" aria-label="Foto seguinte">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+      <div class="ss-progresso" aria-hidden="true"><span></span></div>
+    </dialog>
+  )}
 </Base>
 
 <script>
+  // ---------- Slideshow ----------
+  const dialogo = document.querySelector<HTMLDialogElement>('dialog.slideshow');
+  if (dialogo) {
+    const fotos = JSON.parse(dialogo.dataset.fotos ?? '[]') as string[];
+    const imagem = dialogo.querySelector<HTMLImageElement>('.ss-imagem')!;
+    const contador = dialogo.querySelector<HTMLElement>('.ss-contador')!;
+    const botaoPlay = dialogo.querySelector<HTMLButtonElement>('.ss-play')!;
+    const barra = dialogo.querySelector<HTMLElement>('.ss-progresso span')!;
+    const DURACAO = 4000;
+    let atual = 0;
+    let temporizador: number | undefined;
+    let aTocar = false;
+
+    const mostrar = (i: number) => {
+      atual = (i + fotos.length) % fotos.length;
+      imagem.classList.remove('visivel');
+      const nova = new Image();
+      nova.src = fotos[atual];
+      const aplicar = () => {
+        imagem.src = fotos[atual];
+        imagem.alt = `Foto ${atual + 1} de ${fotos.length}`;
+        requestAnimationFrame(() => imagem.classList.add('visivel'));
+      };
+      nova.decode ? nova.decode().then(aplicar, aplicar) : (nova.onload = aplicar);
+      contador.textContent = `${atual + 1} / ${fotos.length}`;
+      // Pré-carregar a seguinte
+      new Image().src = fotos[(atual + 1) % fotos.length];
+      if (aTocar) agendar();
+    };
+    const agendar = () => {
+      window.clearTimeout(temporizador);
+      barra.style.transition = 'none';
+      barra.style.width = '0%';
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          barra.style.transition = `width ${DURACAO}ms linear`;
+          barra.style.width = '100%';
+        }),
+      );
+      temporizador = window.setTimeout(() => mostrar(atual + 1), DURACAO);
+    };
+    const tocar = (sim: boolean) => {
+      aTocar = sim;
+      dialogo.classList.toggle('a-tocar', sim);
+      botaoPlay.setAttribute('aria-label', sim ? 'Pausar apresentação' : 'Iniciar apresentação');
+      if (sim) agendar();
+      else {
+        window.clearTimeout(temporizador);
+        barra.style.transition = 'none';
+        barra.style.width = '0%';
+      }
+    };
+    const abrir = (i: number, automatico: boolean) => {
+      dialogo.showModal();
+      document.body.style.overflow = 'hidden';
+      tocar(automatico);
+      mostrar(i);
+    };
+
+    document.querySelector('[data-abrir-slideshow]')?.addEventListener('click', () => abrir(0, true));
+    document.querySelectorAll<HTMLAnchorElement>('.galeria .foto').forEach((a) =>
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        abrir(Number(a.dataset.indice ?? 0), false);
+      }),
+    );
+    dialogo.querySelector('.ss-anterior')!.addEventListener('click', () => mostrar(atual - 1));
+    dialogo.querySelector('.ss-seguinte')!.addEventListener('click', () => mostrar(atual + 1));
+    dialogo.querySelector('.ss-fechar')!.addEventListener('click', () => dialogo.close());
+    botaoPlay.addEventListener('click', () => tocar(!aTocar));
+    dialogo.addEventListener('close', () => {
+      tocar(false);
+      document.body.style.overflow = '';
+    });
+    dialogo.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') mostrar(atual + 1);
+      else if (e.key === 'ArrowLeft') mostrar(atual - 1);
+      else if (e.key === ' ') {
+        e.preventDefault();
+        tocar(!aTocar);
+      }
+    });
+    // Deslizar o dedo no telemóvel
+    let inicioX: number | null = null;
+    dialogo.addEventListener('touchstart', (e) => (inicioX = e.touches[0].clientX), { passive: true });
+    dialogo.addEventListener('touchend', (e) => {
+      if (inicioX === null) return;
+      const dx = e.changedTouches[0].clientX - inicioX;
+      if (Math.abs(dx) > 50) mostrar(atual + (dx < 0 ? 1 : -1));
+      inicioX = null;
+    });
+  }
+
+  // ---------- Filtros ----------
   const botoes = document.querySelectorAll<HTMLButtonElement>('.filtros button');
   botoes.forEach((botao) =>
     botao.addEventListener('click', () => {
@@ -175,6 +308,33 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
   .etiquetas { border-top: 1px solid var(--linha); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
   .etiquetas div { display: flex; flex-wrap: wrap; gap: 8px; }
   .galeria-seccao { display: flex; flex-direction: column; gap: 16px; }
+  .acoes-galeria { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .botao-slideshow { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--destaque); color: #fff; font: 600 15px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .botao-slideshow:hover { background: #A8431A; }
+  .slideshow { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0E1110; color: #fff; overflow: hidden; }
+  .slideshow::backdrop { background: #0E1110; }
+  .ss-topo { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: linear-gradient(rgba(0,0,0,.55), transparent); }
+  .ss-contador { font: 600 15px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+  .ss-botoes { display: flex; gap: 8px; }
+  .slideshow button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .slideshow button:hover { background: rgba(255,255,255,.26); }
+  .slideshow button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ss-play .i-pausa { display: none; }
+  .a-tocar .ss-play .i-pausa { display: block; }
+  .a-tocar .ss-play .i-play { display: none; }
+  .ss-palco { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 64px 72px; }
+  .ss-imagem { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s ease; border-radius: 4px; }
+  .ss-imagem.visivel { opacity: 1; }
+  .slideshow .ss-seta { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 52px; height: 52px; }
+  .ss-anterior { left: 12px; }
+  .ss-seguinte { right: 12px; }
+  .ss-progresso { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.12); }
+  .ss-progresso span { display: block; height: 100%; width: 0; background: var(--destaque); }
+  @media (max-width: 600px) {
+    .ss-palco { padding: 60px 0; }
+    .slideshow .ss-seta { top: auto; bottom: 16px; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ss-imagem { transition: none; } }
   .filtros { display: flex; gap: 6px; background: #ECE8DF; padding: 4px; border-radius: 12px; }
   .filtros button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; font: 600 14px Inter, sans-serif; cursor: pointer; background: transparent; color: var(--tinta); }
   .filtros button[aria-pressed='true'] { background: #fff; }
