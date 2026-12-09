@@ -39,4 +39,4 @@ ciclistas:
 etiquetas:
   - Exemplo
 ---
-Pedalar pelos trilhos de Ourém e apoiar uma causa que faz a diferença.
+Pedalar pelos trilhos de Ourém e apoiar uma causa
