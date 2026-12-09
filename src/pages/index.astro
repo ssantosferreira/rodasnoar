@@ -3,10 +3,11 @@ import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { lerPercurso, formatar } from '../lib/gpx';
+import { encontrarFoto } from '../lib/fotos';
 
 const aventuras = (await getCollection('aventuras')).sort((a, b) => b.data.data.getTime() - a.data.data.getTime());
 const lista = await Promise.all(
-  aventuras.map(async (a) => ({ ...a, percurso: await lerPercurso(a.data.gpx) })),
+  aventuras.map(async (a) => ({ ...a, capa: encontrarFoto(a.data.capa), percurso: await lerPercurso(a.data.gpx) })),
 );
 ---
 <Base titulo="Rodas no Ar">
@@ -22,8 +23,8 @@ const lista = await Promise.all(
       {lista.map((a) => (
         <li class="cartao">
           <a href={`/aventuras/${a.id}/`}>
-            {a.data.capa ? (
-              <Image src={a.data.capa} alt="" widths={[400, 720]} sizes="(max-width: 700px) 100vw, 360px" />
+            {a.capa ? (
+              <Image src={a.capa} alt="" widths={[400, 720]} sizes="(max-width: 700px) 100vw, 360px" />
             ) : (
               <div class="sem-capa" aria-hidden="true">
                 <svg width="48" height="48" viewBox="0 0 34 34" fill="none" stroke="#1F4D3A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="22" r="6"></circle><circle cx="26" cy="22" r="6"></circle><path d="M8 22l6-10h9l3 10M14 12l4 10h-10M21 8h4"></path></svg>

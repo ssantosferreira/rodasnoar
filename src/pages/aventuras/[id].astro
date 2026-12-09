@@ -4,6 +4,7 @@ import { Image, getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Mapa from '../../components/Mapa.astro';
 import { lerPercurso, formatar, idYoutube } from '../../lib/gpx';
+import { encontrarFoto, encontrarFotos } from '../../lib/fotos';
 
 export async function getStaticPaths() {
   const aventuras = await getCollection('aventuras');
@@ -15,8 +16,9 @@ const d = aventura.data;
 const { Content } = await render(aventura);
 const percurso = await lerPercurso(d.gpx);
 const videos = d.videos.map(idYoutube).filter((id): id is string => id !== null);
+const capa = encontrarFoto(d.capa);
 const fotos = await Promise.all(
-  d.fotos.map(async (foto) => ({
+  encontrarFotos(d.fotos).map(async (foto) => ({
     original: foto,
     grande: await getImage({ src: foto, width: 1920, format: 'webp' }),
   })),
@@ -28,8 +30,8 @@ const trajeto = [d.partida, d.chegada].filter(Boolean).join(' → ');
 ---
 <Base titulo={d.titulo}>
   <section class="cabecalho">
-    {d.capa ? (
-      <Image src={d.capa} alt={`Foto de capa: ${d.titulo}`} widths={[640, 1120, 1600, 2240]} sizes="(max-width: 1168px) 100vw, 1120px" class="capa" loading="eager" />
+    {capa ? (
+      <Image src={capa} alt={`Foto de capa: ${d.titulo}`} widths={[640, 1120, 1600, 2240]} sizes="(max-width: 1168px) 100vw, 1120px" class="capa" loading="eager" />
     ) : null}
     <div class="titulo-linha">
       <div class="titulo">
