@@ -1,19 +1,21 @@
 ---
-titulo: Aventura de exemplo
-data: 2026-01-01
-partida: "[Ponto de partida]"
-chegada: "[Ponto de chegada]"
-gpx: /gpx/exemplo.gpx
-videos: []
-fotos: []
+titulo: BTT Solidário Ourém - Dez. 26
+data: 2026-12-09
+partida: Ourém
+chegada: Ourém
+gpx: /gpx/Convivio BTT Solidário 2026 - 30 kms.gpx
 ciclistas:
-  - Amigo Um
-  - Amigo Dois
-  - Amigo Três
+  - Sergio Ferreira
+  - Nuno Pereira
+  - Filipe Saraiva
+  - Manuel Saraiva
+  - Rogerio Maina
+  - Zé Luis
+  - Nuno Batista
+  - Rui Castelos
+  - Jorge Santos
+  - Miguel Rito
 etiquetas:
   - Exemplo
 ---
-
-Esta é uma aventura de exemplo, para veres como fica a página. O percurso é inventado.
-
-Quando publicares a primeira aventura verdadeira, podes apagar esta.
+Pedalar pelos trilhos de Ourém e apoiar uma causa que faz a diferença.
