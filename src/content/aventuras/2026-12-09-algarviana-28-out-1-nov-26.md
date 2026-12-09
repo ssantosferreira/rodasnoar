@@ -1,5 +1,5 @@
 ---
-titulo: Algarviana 2026
+titulo: Algarviana - 2026
 data: 2026-10-28
 partida: Alcoutim
 chegada: Lagos
