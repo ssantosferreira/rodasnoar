@@ -5,7 +5,6 @@ partida: Ourém
 chegada: Ourém
 capa: ../../assets/fotos/btt.jpeg
 fotos:
-  - ../../assets/fotos/IMG_3539.JPEG
   - ../../assets/fotos/IMG_3540.JPEG
   - ../../assets/fotos/IMG_3548.JPEG
   - ../../assets/fotos/IMG_3546.JPEG
